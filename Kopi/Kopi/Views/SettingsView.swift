@@ -46,9 +46,33 @@ struct SettingsView: View {
 
     private var shortcutsTab: some View {
         Form {
-            Section("Global Shortcut") {
+            Section("Customizable") {
                 LabeledContent("Toggle Quick Panel") {
                     KeyboardShortcuts.Recorder(for: .toggleQuickPanel)
+                }
+            }
+
+            Section("Quick Panel Shortcuts") {
+                LabeledContent("Filter: All") {
+                    Text("⌘1")
+                }
+                LabeledContent("Filter: Text") {
+                    Text("⌘2")
+                }
+                LabeledContent("Filter: Images") {
+                    Text("⌘3")
+                }
+                LabeledContent("Filter: Pinned") {
+                    Text("⌘4")
+                }
+                LabeledContent("Navigate Items") {
+                    Text("↑↓")
+                }
+                LabeledContent("Paste Selected Item") {
+                    Text("⏎")
+                }
+                LabeledContent("Delete Selected Item") {
+                    Text("⌫")
                 }
             }
         }
