@@ -5,8 +5,6 @@ import LaunchAtLogin
 import os
 
 struct SettingsView: View {
-    private static let donateURL = URL(string: "https://buymeacoffee.com/wilii5u96y")!
-
     @AppStorage("purgeDays") private var purgeDays: Int = 30
     @Environment(\.modelContext) private var modelContext
     @State private var showClearConfirmation = false
@@ -31,11 +29,6 @@ struct SettingsView: View {
             aboutTab
                 .tabItem {
                     Label("About", systemImage: "info.circle")
-                }
-
-            donateTab
-                .tabItem {
-                    Label("Donate", systemImage: "heart")
                 }
         }
         .frame(width: 500, height: 260)
@@ -111,18 +104,6 @@ struct SettingsView: View {
                 }
                 Link(destination: URL(string: "https://github.com/edufalcao/kopi-app")!) {
                     Label("GitHub Repository", systemImage: "chevron.left.forwardslash.chevron.right")
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .padding()
-    }
-
-    private var donateTab: some View {
-        Form {
-            Section("Support Kopi") {
-                Link(destination: Self.donateURL) {
-                    Label("Buy Me a Coffee", systemImage: "cup.and.saucer.fill")
                 }
             }
         }
