@@ -74,6 +74,9 @@ struct SettingsView: View {
                 LabeledContent("Delete Selected Item") {
                     Text("⌫")
                 }
+                LabeledContent("Pin / Unpin Selected Item") {
+                    Text("⌘P")
+                }
             }
         }
         .formStyle(.grouped)

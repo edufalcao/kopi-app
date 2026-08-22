@@ -177,6 +177,9 @@ struct QuickPanelView: View {
                 selectedFilter = filter
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .panelTogglePin)) { _ in
+            togglePinSelectedItem()
+        }
         .onAppear {
             isListFocused = true
         }
@@ -189,6 +192,12 @@ struct QuickPanelView: View {
         if let index = selection.selectedIndex, index < filteredItems.count {
             try? store.delete(filteredItems[index])
             selection.selectedIndex = nil
+        }
+    }
+
+    private func togglePinSelectedItem() {
+        if let index = selection.selectedIndex, index < filteredItems.count {
+            try? store.togglePin(filteredItems[index])
         }
     }
 

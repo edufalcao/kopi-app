@@ -6,4 +6,5 @@ extension Notification.Name {
     static let panelPasteItem = Notification.Name("panelPasteItem")
     static let panelDidShow = Notification.Name("panelDidShow")
     static let panelSelectFilter = Notification.Name("panelSelectFilter")
+    static let panelTogglePin = Notification.Name("panelTogglePin")
 }

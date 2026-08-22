@@ -68,11 +68,16 @@ final class StatusItemManager: NSObject {
             }
 
             // Filter shortcuts work even while the search field is focused,
-            // since ⌘digit is never text input.
-            if event.modifierFlags.contains(.command),
-               let filter = ClipboardFilter(shortcutKeyCode: Int(event.keyCode)) {
-                NotificationCenter.default.post(name: .panelSelectFilter, object: filter)
-                return nil
+            // since ⌘digit and ⌘letter are never text input.
+            if event.modifierFlags.contains(.command) {
+                if let filter = ClipboardFilter(shortcutKeyCode: Int(event.keyCode)) {
+                    NotificationCenter.default.post(name: .panelSelectFilter, object: filter)
+                    return nil
+                }
+                if Int(event.keyCode) == 35 { // P — pin/unpin selected item
+                    NotificationCenter.default.post(name: .panelTogglePin, object: nil)
+                    return nil
+                }
             }
 
             // Don't intercept if a text field is being edited
