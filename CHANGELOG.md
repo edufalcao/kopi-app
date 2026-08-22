@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-08-22
+
+### Added
+- `⌘P` shortcut in the quick panel to pin or unpin the selected item
+- Settings Shortcuts tab now lists all fixed quick panel shortcuts (`⌘1`–`⌘4` filters, `↑↓` navigate, `⏎` paste, `⌫` delete, `⌘P` pin) alongside the customizable global toggle
+
+### Changed
+- Quick panel footer now includes a settings button and a filter-shortcut hint
+
 ## [1.1.0] - 2026-08-22
 
 ### Fixed
