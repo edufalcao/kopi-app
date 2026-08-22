@@ -1,18 +1,32 @@
 import AppKit
-import SwiftData
+import os
+
+@MainActor
+protocol ClipboardStoring: AnyObject {
+    func saveText(_ text: String) throws
+    func saveImage(data: Data?, path: String?, size: Int, hash: String) throws
+    func findByHash(_ hash: String) throws -> ClipboardItem?
+    func updateLastUsed(_ item: ClipboardItem) throws
+}
 
 @MainActor
 final class ClipboardMonitor {
     private var timer: Timer?
     private var lastChangeCount: Int
-    private let store: ClipboardStore
+    private let store: any ClipboardStoring
     private let imageStorage: ImageStorageService
+    private let pasteboard: NSPasteboard
     private var changeTracker = PasteboardChangeTracker()
 
-    init(store: ClipboardStore, imageStorage: ImageStorageService = ImageStorageService()) {
+    init(
+        store: any ClipboardStoring,
+        imageStorage: ImageStorageService = ImageStorageService(),
+        pasteboard: NSPasteboard = .general
+    ) {
         self.store = store
         self.imageStorage = imageStorage
-        self.lastChangeCount = NSPasteboard.general.changeCount
+        self.pasteboard = pasteboard
+        self.lastChangeCount = pasteboard.changeCount
     }
 
     func start() {
@@ -35,8 +49,7 @@ final class ClipboardMonitor {
         changeTracker.markOwnWrite(changeCount: changeCount)
     }
 
-    private func checkForChanges() {
-        let pasteboard = NSPasteboard.general
+    func checkForChanges() {
         let currentCount = pasteboard.changeCount
 
         guard currentCount != lastChangeCount else { return }
@@ -52,7 +65,7 @@ final class ClipboardMonitor {
         do {
             try processClipboardContent(pasteboard)
         } catch {
-            print("Kopi: Failed to process clipboard: \(error)")
+            Log.monitor.error("Failed to process clipboard: \(error.localizedDescription)")
         }
     }
 

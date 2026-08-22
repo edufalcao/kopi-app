@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import SwiftData
+import os
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -8,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clipboardMonitor: ClipboardMonitor?
     private var hotkeyManager: HotkeyManager?
     private var store: ClipboardStore?
+    private var pasteService: PasteService?
     private var historyWindow: NSWindow?
     private let settingsScenePresenter = SettingsScenePresenter()
     private var initialActivationWindowHider = InitialActivationWindowHider()
@@ -24,9 +26,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = ClipboardStore(modelContext: context, imageStorage: imageStorage)
         self.store = store
 
-        // Purge old items on launch (read user's preference)
+        // Purge old items and orphaned image files on launch (read user's preference)
         let purgeDays = UserDefaults.standard.integer(forKey: "purgeDays")
-        let _ = try? store.purgeOldItems(olderThanDays: purgeDays > 0 ? purgeDays : 30)
+        do {
+            _ = try store.purgeOldItems(olderThanDays: purgeDays > 0 ? purgeDays : 30)
+            store.cleanupOrphanedFiles()
+        } catch {
+            Log.app.error("Launch purge failed: \(error.localizedDescription)")
+        }
 
         // Clipboard monitor
         let monitor = ClipboardMonitor(store: store, imageStorage: imageStorage)
@@ -35,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Paste service
         let pasteService = PasteService(monitor: monitor, imageStorage: imageStorage)
+        self.pasteService = pasteService
 
         // Menu bar
         let statusManager = StatusItemManager(modelContainer: container)
@@ -86,9 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        guard let container = modelContainer else { return }
+        guard let container = modelContainer, let pasteService else { return }
         let hostingView = NSHostingView(
-            rootView: HistoryView()
+            rootView: HistoryView(pasteService: pasteService)
                 .modelContainer(container)
         )
 
@@ -116,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
         let trusted = AXIsProcessTrustedWithOptions(options)
         if !trusted {
-            print("Kopi: Accessibility permission not granted. Paste simulation will not work until granted.")
+            Log.app.warning("Accessibility permission not granted. Paste simulation will not work until granted.")
         }
     }
 }

@@ -10,8 +10,12 @@ struct KopiApp: App {
     init() {
         do {
             let schema = Schema([ClipboardItem.self])
-            let config = ModelConfiguration("KopiStore", schema: schema)
-            modelContainer = try ModelContainer(for: schema, configurations: [config])
+            let config = ModelConfiguration("KopiStore")
+            modelContainer = try ModelContainer(
+                for: schema,
+                migrationPlan: KopiMigrationPlan.self,
+                configurations: [config]
+            )
         } catch {
             fatalError("Failed to create ModelContainer: \(error)")
         }

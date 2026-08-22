@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import KeyboardShortcuts
 import LaunchAtLogin
+import os
 
 struct SettingsView: View {
     private static let donateURL = URL(string: "https://buymeacoffee.com/wilii5u96y")!
@@ -132,6 +133,10 @@ struct SettingsView: View {
     private func clearAllHistory() {
         let imageStorage = ImageStorageService()
         let store = ClipboardStore(modelContext: modelContext, imageStorage: imageStorage)
-        try? store.clearAll()
+        do {
+            try store.clearAll()
+        } catch {
+            Log.store.error("Failed to clear history: \(error.localizedDescription)")
+        }
     }
 }

@@ -18,7 +18,7 @@ Kopi is a macOS clipboard manager (menu bar app) that tracks text and image clip
 ## Key Paths
 - Xcode project: `Kopi/Kopi.xcodeproj`
 - App source: `Kopi/Kopi/` (Models, Services, MenuBar, Views, Utilities)
-- Tests: `Kopi/KopiTests/` (19 tests)
+- Tests: `Kopi/KopiTests/` (62 tests)
 - Xcode auto-discovers files via PBXFileSystemSynchronizedRootGroup — just create files on disk
 
 ## Build & Test

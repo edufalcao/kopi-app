@@ -1,25 +1,39 @@
 import Foundation
 import SwiftData
+import os
 
 @MainActor
-final class ClipboardStore {
+final class ClipboardStore: ClipboardStoring {
+    nonisolated static let defaultMaxItems = 500
+
     private let modelContext: ModelContext
     private let imageStorage: ImageStorageService
+    private let maxItems: Int
 
     init(
         modelContext: ModelContext,
-        imageStorage: ImageStorageService = ImageStorageService()
+        imageStorage: ImageStorageService = ImageStorageService(),
+        maxItems: Int = ClipboardStore.defaultMaxItems
     ) {
         self.modelContext = modelContext
         self.imageStorage = imageStorage
+        self.maxItems = maxItems
     }
 
     // MARK: - Save
 
     func saveText(_ text: String) throws {
+        if let existing = try findTextItem(matching: text) {
+            existing.createdAt = Date()
+            existing.lastUsedAt = Date()
+            try modelContext.save()
+            return
+        }
+
         let item = ClipboardItem(contentType: .text, textContent: text)
         modelContext.insert(item)
         try modelContext.save()
+        try trimToMaxItems()
     }
 
     func saveImage(data: Data?, path: String? = nil, size: Int, hash: String) throws {
@@ -31,6 +45,23 @@ final class ClipboardStore {
             contentHash: hash
         )
         modelContext.insert(item)
+        try modelContext.save()
+    }
+
+    private func findTextItem(matching text: String) throws -> ClipboardItem? {
+        try fetchAll().first { $0.contentType == .text && $0.textContent == text }
+    }
+
+    /// Keeps at most `maxItems` items, deleting the oldest unpinned ones.
+    private func trimToMaxItems() throws {
+        guard maxItems > 0 else { return }
+        let items = try fetchAll()
+        guard items.count > maxItems else { return }
+
+        for item in items[maxItems...] where !item.isPinned {
+            deleteFileIfPresent(for: item)
+            modelContext.delete(item)
+        }
         try modelContext.save()
     }
 
@@ -69,10 +100,9 @@ final class ClipboardStore {
     }
 
     func findByHash(_ hash: String) throws -> ClipboardItem? {
-        let descriptor = FetchDescriptor<ClipboardItem>(
-            predicate: #Predicate { $0.contentHash == hash }
-        )
-        return try modelContext.fetch(descriptor).first
+        // SwiftData #Predicate fetches are crash-prone here; filter in memory
+        // like fetch(contentType:) does.
+        try fetchAll().first { $0.contentHash == hash }
     }
 
     // MARK: - Update
@@ -90,19 +120,14 @@ final class ClipboardStore {
     // MARK: - Delete
 
     func delete(_ item: ClipboardItem) throws {
-        if let path = item.imagePath {
-            try? imageStorage.deleteFile(at: path)
-        }
+        deleteFileIfPresent(for: item)
         modelContext.delete(item)
         try modelContext.save()
     }
 
     func clearAll() throws {
-        let items = try fetchAll()
-        for item in items {
-            if let path = item.imagePath {
-                try? imageStorage.deleteFile(at: path)
-            }
+        for item in try fetchAll() {
+            deleteFileIfPresent(for: item)
             modelContext.delete(item)
         }
         try modelContext.save()
@@ -122,14 +147,31 @@ final class ClipboardStore {
         var deleted: [ClipboardItem] = []
 
         for item in oldItems {
-            if let path = item.imagePath {
-                try? imageStorage.deleteFile(at: path)
-            }
+            deleteFileIfPresent(for: item)
             deleted.append(item)
             modelContext.delete(item)
         }
 
         try modelContext.save()
         return deleted
+    }
+
+    /// Removes image files on disk that no longer belong to any history item.
+    func cleanupOrphanedFiles() {
+        do {
+            let validPaths = Set(try fetchAll().compactMap(\.imagePath))
+            try imageStorage.deleteOrphanedFiles(validPaths: validPaths)
+        } catch {
+            Log.store.error("Failed to clean up orphaned image files: \(error.localizedDescription)")
+        }
+    }
+
+    private func deleteFileIfPresent(for item: ClipboardItem) {
+        guard let path = item.imagePath else { return }
+        do {
+            try imageStorage.deleteFile(at: path)
+        } catch {
+            Log.store.error("Failed to delete image file at \(path): \(error.localizedDescription)")
+        }
     }
 }

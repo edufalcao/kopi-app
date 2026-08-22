@@ -2,6 +2,8 @@ import SwiftUI
 import SwiftData
 
 struct HistoryView: View {
+    let pasteService: PasteService
+
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ClipboardItem.createdAt, order: .reverse)
     private var allItems: [ClipboardItem]
@@ -10,6 +12,7 @@ struct HistoryView: View {
     @State private var selectedFilter: ClipboardFilter = .all
     @State private var selectedItem: ClipboardItem?
 
+    private var store: ClipboardStore { ClipboardStore(modelContext: modelContext) }
     private let imageStorage = ImageStorageService()
 
     private var filteredItems: [ClipboardItem] {
@@ -21,25 +24,7 @@ struct HistoryView: View {
     }
 
     private var groupedItems: [(String, [ClipboardItem])] {
-        let calendar = Calendar.current
-        let grouped = Dictionary(grouping: filteredItems) { item -> String in
-            if calendar.isDateInToday(item.createdAt) {
-                return "Today"
-            } else if calendar.isDateInYesterday(item.createdAt) {
-                return "Yesterday"
-            } else {
-                return item.createdAt.formatted(date: .abbreviated, time: .omitted)
-            }
-        }
-
-        let order = ["Today", "Yesterday"]
-        return grouped.sorted { a, b in
-            let aIndex = order.firstIndex(of: a.key) ?? Int.max
-            let bIndex = order.firstIndex(of: b.key) ?? Int.max
-            if aIndex != bIndex { return aIndex < bIndex }
-            return (a.value.first?.createdAt ?? .distantPast) >
-                   (b.value.first?.createdAt ?? .distantPast)
-        }
+        ClipboardHistoryGrouper.group(filteredItems)
     }
 
     var body: some View {
@@ -81,19 +66,15 @@ struct HistoryView: View {
                     item: item,
                     imageStorage: imageStorage,
                     onCopy: {
-                        copyToPasteboard(item)
+                        pasteService.copy(item)
+                        try? store.updateLastUsed(item)
                     },
                     onTogglePin: {
-                        item.isPinned.toggle()
-                        try? modelContext.save()
+                        try? store.togglePin(item)
                     },
                     onDelete: {
-                        if let path = item.imagePath {
-                            try? imageStorage.deleteFile(at: path)
-                        }
                         selectedItem = nil
-                        modelContext.delete(item)
-                        try? modelContext.save()
+                        try? store.delete(item)
                     }
                 )
             } else {
@@ -102,25 +83,6 @@ struct HistoryView: View {
                     systemImage: "clipboard",
                     description: Text("Choose a clipboard item to see its full content.")
                 )
-            }
-        }
-    }
-
-    private func copyToPasteboard(_ item: ClipboardItem) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-
-        switch item.contentType {
-        case .text:
-            if let text = item.textContent {
-                pasteboard.setString(text, forType: .string)
-            }
-        case .image:
-            if let data = item.imageData {
-                pasteboard.setData(data, forType: .tiff)
-            } else if let path = item.imagePath,
-                      let data = try? imageStorage.retrieve(path: path) {
-                pasteboard.setData(data, forType: .tiff)
             }
         }
     }

@@ -131,6 +131,50 @@ struct ClipboardStoreTests {
         #expect(remaining.count == 2)
     }
 
+    @Test("Save same text twice deduplicates and bumps existing item")
+    func saveTextDeduplicates() throws {
+        try store.saveText("First")
+        try store.saveText("Second")
+        let before = try store.fetchAll()
+        let originalDate = before[1].createdAt // "First"
+
+        try store.saveText("First")
+        let items = try store.fetchAll()
+
+        #expect(items.count == 2)
+        #expect(items[0].textContent == "First")
+        #expect(items[0].createdAt > originalDate)
+    }
+
+    @Test("Save text trims to max items, keeping pinned")
+    func saveTextTrimsToMaxItems() throws {
+        let container = try ModelContainer(
+            for: Schema([ClipboardItem.self]),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
+        )
+        let smallStore = ClipboardStore(modelContext: container.mainContext, maxItems: 3)
+
+        try smallStore.saveText("One")
+        try smallStore.saveText("Two")
+        try smallStore.saveText("Three")
+        try smallStore.saveText("Four")
+
+        var items = try smallStore.fetchAll()
+        #expect(items.count == 3)
+        #expect(!items.contains { $0.textContent == "One" })
+
+        // Pinned oldest item survives trimming
+        let pinned = ClipboardItem(contentType: .text, textContent: "Pinned", isPinned: true)
+        container.mainContext.insert(pinned)
+        try container.mainContext.save()
+        for _ in 4...6 {
+            try smallStore.saveText("Filler \(UUID().uuidString)")
+        }
+
+        items = try smallStore.fetchAll()
+        #expect(items.contains { $0.textContent == "Pinned" })
+    }
+
     @Test("Delete specific item")
     func deleteItem() throws {
         try store.saveText("To delete")
