@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-08-22
+
+### Fixed
+- Deleting the selected item in the quick panel now highlights the item above it instead of clearing the selection
+- Arrow up/down in the quick panel search field now navigates the item list
+- Return in the quick panel search field now pastes the selected item
+
 ## [1.2.0] - 2026-08-22
 
 ### Added
