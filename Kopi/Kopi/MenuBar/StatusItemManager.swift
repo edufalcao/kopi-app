@@ -45,6 +45,10 @@ final class StatusItemManager: NSObject {
                 pasteService: pasteService,
                 onPasteCompleted: { [weak self] in
                     self?.panel?.close()
+                },
+                onOpenSettings: { [weak self] in
+                    self?.panel?.close()
+                    self?.openSettings()
                 }
             )
                 .modelContainer(modelContainer)
@@ -61,6 +65,14 @@ final class StatusItemManager: NSObject {
                   let panel = self.panel,
                   panel.isVisible else {
                 return event
+            }
+
+            // Filter shortcuts work even while the search field is focused,
+            // since ⌘digit is never text input.
+            if event.modifierFlags.contains(.command),
+               let filter = ClipboardFilter(shortcutKeyCode: Int(event.keyCode)) {
+                NotificationCenter.default.post(name: .panelSelectFilter, object: filter)
+                return nil
             }
 
             // Don't intercept if a text field is being edited

@@ -5,6 +5,17 @@ enum ClipboardFilter: String, CaseIterable {
     case text = "Text"
     case images = "Images"
     case pinned = "Pinned"
+
+    /// Maps ⌘1–⌘4 shortcuts to filters.
+    init?(shortcutKeyCode code: Int) {
+        switch code {
+        case 18: self = .all      // ⌘1
+        case 19: self = .text     // ⌘2
+        case 20: self = .images   // ⌘3
+        case 21: self = .pinned   // ⌘4
+        default: return nil
+        }
+    }
 }
 
 struct FilterChipsView: View {

@@ -5,6 +5,7 @@ struct QuickPanelView: View {
     let store: ClipboardStore
     let pasteService: PasteService
     let onPasteCompleted: () -> Void
+    var onOpenSettings: () -> Void = {}
     let imageStorage = ImageStorageService()
 
     @Query(sort: \ClipboardItem.createdAt, order: .reverse)
@@ -141,12 +142,20 @@ struct QuickPanelView: View {
             Divider()
 
             // Keyboard hints
-            HStack {
+            HStack(spacing: 10) {
                 Text("↑↓ Navigate")
-                Spacer()
                 Text("⏎ Paste")
-                Spacer()
                 Text("⌫ Delete")
+                Text("⌘1-4 Filter")
+                Spacer()
+                Button {
+                    onOpenSettings()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Settings")
             }
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
@@ -162,6 +171,11 @@ struct QuickPanelView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .panelPasteItem)) { _ in
             pasteSelectedItem()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .panelSelectFilter)) { note in
+            if let filter = note.object as? ClipboardFilter {
+                selectedFilter = filter
+            }
         }
         .onAppear {
             isListFocused = true
