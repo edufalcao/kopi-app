@@ -17,4 +17,11 @@ final class QuickPanelSelection {
     func hoverItem(at index: Int) {
         selectedIndex = index
     }
+
+    /// Returns the index to select after deleting the item at `index`,
+    /// preferring the item above it.
+    static func indexAfterDeletingItem(at index: Int, itemCount: Int) -> Int? {
+        guard itemCount > 1 else { return nil }
+        return max(0, index - 1)
+    }
 }

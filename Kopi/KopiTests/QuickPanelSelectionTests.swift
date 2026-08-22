@@ -73,3 +73,27 @@ struct QuickPanelSelectionTests {
         #expect(selection.selectedIndex == 3)
     }
 }
+
+@Suite("QuickPanelSelection Deletion Tests")
+struct QuickPanelSelectionDeletionTests {
+    @Test("Deleting a middle item selects the item above")
+    func deleteMiddle() {
+        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 2, itemCount: 5) == 1)
+    }
+
+    @Test("Deleting the first item selects the new first item")
+    func deleteFirst() {
+        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 3) == 0)
+    }
+
+    @Test("Deleting the last item selects the new last item")
+    func deleteLast() {
+        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 4, itemCount: 5) == 3)
+    }
+
+    @Test("Deleting the only item clears selection")
+    func deleteOnlyItem() {
+        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 1) == nil)
+        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 0) == nil)
+    }
+}

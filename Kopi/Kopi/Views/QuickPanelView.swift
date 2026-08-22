@@ -33,6 +33,17 @@ struct QuickPanelView: View {
                 TextField("Search clipboard history...", text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
+                    .onSubmit {
+                        pasteSelectedItem()
+                    }
+                    .onKeyPress(.upArrow) {
+                        moveSelection(by: -1)
+                        return .handled
+                    }
+                    .onKeyPress(.downArrow) {
+                        moveSelection(by: 1)
+                        return .handled
+                    }
                 if !searchText.isEmpty {
                     Button {
                         searchText = ""
@@ -189,10 +200,13 @@ struct QuickPanelView: View {
     }
 
     private func deleteSelectedItem() {
-        if let index = selection.selectedIndex, index < filteredItems.count {
-            try? store.delete(filteredItems[index])
-            selection.selectedIndex = nil
-        }
+        guard let index = selection.selectedIndex, index < filteredItems.count else { return }
+        let itemCountBeforeDelete = filteredItems.count
+        try? store.delete(filteredItems[index])
+        selection.selectedIndex = QuickPanelSelection.indexAfterDeletingItem(
+            at: index,
+            itemCount: itemCountBeforeDelete
+        )
     }
 
     private func togglePinSelectedItem() {
