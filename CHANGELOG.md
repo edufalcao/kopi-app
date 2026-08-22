@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-08-22
+
+### Fixed
+- Copying an item from history no longer re-captures it as a duplicate entry
+- Text items are now deduplicated: copying the same text again bumps the existing entry to the top
+- History is capped at 500 items, automatically removing the oldest unpinned entries
+- Orphaned image files left behind by past crashes are now cleaned up on launch
+- History deletion and pinning now go through `ClipboardStore` instead of duplicating persistence logic in views
+
+### Changed
+- Removed the Donate tab from Settings (Buy Me a Coffee link disabled)
+
+### Added
+- SwiftData schema migration plan (`KopiSchemaV1`) ahead of future model changes
+- Structured logging via `os.Logger` for purge, deletion, clear-all, and clipboard monitor failures
+- 17 new unit tests covering date grouping, clipboard capture, image deduplication, self-write handling, and copy/paste behavior
+
 ## [1.0.2] - 2026-04-05
 
 ### Added
