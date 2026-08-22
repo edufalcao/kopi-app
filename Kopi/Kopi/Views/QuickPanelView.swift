@@ -129,14 +129,6 @@ struct QuickPanelView: View {
                     moveSelection(by: 1)
                     return .handled
                 }
-                .onKeyPress(.leftArrow) {
-                    selectedFilter = selectedFilter.previous()
-                    return .handled
-                }
-                .onKeyPress(.rightArrow) {
-                    selectedFilter = selectedFilter.next()
-                    return .handled
-                }
                 .onKeyPress(.return) {
                     pasteSelectedItem()
                     return .handled

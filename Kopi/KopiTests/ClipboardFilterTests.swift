@@ -16,15 +16,4 @@ struct ClipboardFilterTests {
         #expect(ClipboardFilter(shortcutKeyCode: 51) == nil)  // Backspace
         #expect(ClipboardFilter(shortcutKeyCode: 0) == nil)
     }
-
-    @Test("next and previous cycle with wraparound")
-    func cycling() {
-        #expect(ClipboardFilter.all.next() == .text)
-        #expect(ClipboardFilter.text.next() == .images)
-        #expect(ClipboardFilter.images.next() == .pinned)
-        #expect(ClipboardFilter.pinned.next() == .all)
-
-        #expect(ClipboardFilter.all.previous() == .pinned)
-        #expect(ClipboardFilter.pinned.previous() == .images)
-    }
 }

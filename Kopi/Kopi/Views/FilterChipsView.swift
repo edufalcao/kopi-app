@@ -16,18 +16,6 @@ enum ClipboardFilter: String, CaseIterable {
         default: return nil
         }
     }
-
-    func next() -> ClipboardFilter {
-        let all = Self.allCases
-        let index = all.firstIndex(of: self)!
-        return all[(index + 1) % all.count]
-    }
-
-    func previous() -> ClipboardFilter {
-        let all = Self.allCases
-        let index = all.firstIndex(of: self)!
-        return all[(index + all.count - 1) % all.count]
-    }
 }
 
 struct FilterChipsView: View {
