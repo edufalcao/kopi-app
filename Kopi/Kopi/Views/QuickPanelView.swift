@@ -4,7 +4,7 @@ import SwiftData
 struct QuickPanelView: View {
     let store: ClipboardStore
     let pasteService: PasteService
-    let onPasteCompleted: () -> Void
+    let onClose: () -> Void
     var onOpenSettings: () -> Void = {}
     let imageStorage = ImageStorageService()
 
@@ -22,6 +22,10 @@ struct QuickPanelView: View {
             selectedFilter: selectedFilter,
             query: searchText
         )
+    }
+
+    private var selectedItem: ClipboardItem? {
+        filteredItems.first { $0.id == selection.selectedID }
     }
 
     var body: some View {
@@ -82,9 +86,9 @@ struct QuickPanelView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 2) {
-                            ForEach(Array(filteredItems.enumerated()), id: \.element.id) { index, item in
+                            ForEach(filteredItems) { item in
                                 Button {
-                                    selection.selectedIndex = index
+                                    selection.selectedID = item.id
                                     paste(item)
                                 } label: {
                                     ClipboardItemRow(item: item, imageStorage: imageStorage)
@@ -95,14 +99,14 @@ struct QuickPanelView: View {
                                 .padding(.vertical, 1)
                                 .background(
                                     RoundedRectangle(cornerRadius: 4)
-                                        .fill(selection.selectedIndex == index
+                                        .fill(selection.selectedID == item.id
                                               ? Color.accentColor.opacity(0.2)
                                               : Color.clear)
                                 )
                                 .id(item.id)
                                 .onHover { isHovered in
                                     if isHovered {
-                                        selection.hoverItem(at: index)
+                                        selection.hoverItem(item.id)
                                     }
                                 }
                                 .contextMenu {
@@ -121,10 +125,10 @@ struct QuickPanelView: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    .onChange(of: selection.selectedIndex) { _, newIndex in
-                        if let idx = newIndex, idx < filteredItems.count {
+                    .onChange(of: selection.scrollTargetID) { _, targetID in
+                        if let targetID {
                             withAnimation {
-                                proxy.scrollTo(filteredItems[idx].id, anchor: .center)
+                                proxy.scrollTo(targetID, anchor: .center)
                             }
                         }
                     }
@@ -196,39 +200,44 @@ struct QuickPanelView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .panelDidShow)) { _ in
             isListFocused = true
+            selection.selectFirst(in: filteredItems.map(\.id))
+        }
+        .onChange(of: searchText) {
+            selection.selectFirstIfHidden(in: filteredItems.map(\.id))
+        }
+        .onChange(of: selectedFilter) {
+            selection.selectFirstIfHidden(in: filteredItems.map(\.id))
         }
     }
 
     private func deleteSelectedItem() {
-        guard let index = selection.selectedIndex, index < filteredItems.count else { return }
-        let itemCountBeforeDelete = filteredItems.count
-        try? store.delete(filteredItems[index])
-        selection.selectedIndex = QuickPanelSelection.indexAfterDeletingItem(
-            at: index,
-            itemCount: itemCountBeforeDelete
-        )
+        guard let item = selectedItem else { return }
+        let id = item.id
+        let idsBeforeDelete = filteredItems.map(\.id)
+        try? store.delete(item)
+        selection.selectAfterDeleting(id, from: idsBeforeDelete)
     }
 
     private func togglePinSelectedItem() {
-        if let index = selection.selectedIndex, index < filteredItems.count {
-            try? store.togglePin(filteredItems[index])
+        if let item = selectedItem {
+            try? store.togglePin(item)
         }
     }
 
     private func pasteSelectedItem() {
-        if let index = selection.selectedIndex, index < filteredItems.count {
-            let item = filteredItems[index]
+        if let item = selectedItem {
             paste(item)
         }
     }
 
     private func moveSelection(by offset: Int) {
-        selection.moveSelection(by: offset, itemCount: filteredItems.count)
+        selection.moveSelection(by: offset, in: filteredItems.map(\.id))
     }
 
     private func paste(_ item: ClipboardItem) {
+        // Close first, so the simulated ⌘V goes to the app behind the panel.
+        onClose()
         pasteService.paste(item)
         try? store.updateLastUsed(item)
-        onPasteCompleted()
     }
 }

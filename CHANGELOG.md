@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+- `Esc` closes the quick panel
+- The first item is selected when the quick panel opens, or when a search or filter hides the selected item
+
+### Fixed
+- The quick panel selection now stays on the same item when the list changes, so `Backspace`, `⌘P` and `Enter` no longer act on a different item
+- Search no longer matches every text item for `te` or every pinned item for `pin`
+- Hovering a quick panel item no longer scrolls the list, and scrolling with the keyboard no longer moves the selection to the item under the mouse
+- The quick panel now closes before pasting, so the paste goes to the app behind it
+
 ## [1.2.2] - 2026-12-26
 
 ### Security

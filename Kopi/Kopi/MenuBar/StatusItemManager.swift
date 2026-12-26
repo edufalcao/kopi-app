@@ -43,7 +43,7 @@ final class StatusItemManager: NSObject {
             rootView: QuickPanelView(
                 store: store,
                 pasteService: pasteService,
-                onPasteCompleted: { [weak self] in
+                onClose: { [weak self] in
                     self?.panel?.close()
                 },
                 onOpenSettings: { [weak self] in
@@ -80,8 +80,16 @@ final class StatusItemManager: NSObject {
                 }
             }
 
+            let textView = panel.firstResponder as? NSTextView
+
+            // While an input method is composing text, Escape cancels the composition.
+            if event.keyCode == 53, textView?.hasMarkedText() != true { // Escape
+                panel.close()
+                return nil
+            }
+
             // Don't intercept if a text field is being edited
-            if let responder = panel.firstResponder, responder is NSTextView {
+            if textView != nil {
                 return event
             }
 

@@ -1,99 +1,144 @@
+import Foundation
 import Testing
 @testable import Kopi
 
 @Suite("QuickPanelSelection Tests")
+@MainActor
 struct QuickPanelSelectionTests {
-    @Test("Hover sets selected index")
-    func hoverSetsIndex() {
-        let selection = QuickPanelSelection()
-        #expect(selection.selectedIndex == nil)
+    let selection = QuickPanelSelection()
+    let ids = (0..<5).map { _ in UUID() }
 
-        selection.hoverItem(at: 3)
-        #expect(selection.selectedIndex == 3)
+    @Test("Hover selects the item without scrolling")
+    func hoverSelects() {
+        #expect(selection.selectedID == nil)
+
+        selection.hoverItem(ids[3])
+        #expect(selection.selectedID == ids[3])
+        #expect(selection.scrollTargetID == nil)
     }
 
-    @Test("Hover updates selected index to new item")
-    func hoverUpdatesIndex() {
-        let selection = QuickPanelSelection()
-        selection.hoverItem(at: 0)
-        selection.hoverItem(at: 2)
-        #expect(selection.selectedIndex == 2)
+    @Test("Hover updates selection to new item")
+    func hoverUpdatesSelection() {
+        selection.hoverItem(ids[0])
+        selection.hoverItem(ids[2])
+        #expect(selection.selectedID == ids[2])
     }
 
     @Test("Move down from nil selects first item")
     func moveDownFromNil() {
-        let selection = QuickPanelSelection()
-        selection.moveSelection(by: 1, itemCount: 5)
-        #expect(selection.selectedIndex == 0)
+        selection.moveSelection(by: 1, in: ids)
+        #expect(selection.selectedID == ids[0])
     }
 
     @Test("Move up from nil selects last item")
     func moveUpFromNil() {
-        let selection = QuickPanelSelection()
-        selection.moveSelection(by: -1, itemCount: 5)
-        #expect(selection.selectedIndex == 4)
+        selection.moveSelection(by: -1, in: ids)
+        #expect(selection.selectedID == ids[4])
     }
 
-    @Test("Move down increments index")
+    @Test("Move down selects and scrolls to the next item")
     func moveDown() {
-        let selection = QuickPanelSelection()
-        selection.hoverItem(at: 1)
-        selection.moveSelection(by: 1, itemCount: 5)
-        #expect(selection.selectedIndex == 2)
+        selection.hoverItem(ids[1])
+        selection.moveSelection(by: 1, in: ids)
+        #expect(selection.selectedID == ids[2])
+        #expect(selection.scrollTargetID == ids[2])
     }
 
     @Test("Move down clamps to last item")
     func moveDownClamps() {
-        let selection = QuickPanelSelection()
-        selection.hoverItem(at: 4)
-        selection.moveSelection(by: 1, itemCount: 5)
-        #expect(selection.selectedIndex == 4)
+        selection.hoverItem(ids[4])
+        selection.moveSelection(by: 1, in: ids)
+        #expect(selection.selectedID == ids[4])
     }
 
     @Test("Move up clamps to first item")
     func moveUpClamps() {
-        let selection = QuickPanelSelection()
-        selection.hoverItem(at: 0)
-        selection.moveSelection(by: -1, itemCount: 5)
-        #expect(selection.selectedIndex == 0)
+        selection.hoverItem(ids[0])
+        selection.moveSelection(by: -1, in: ids)
+        #expect(selection.selectedID == ids[0])
     }
 
     @Test("Move does nothing with zero items")
     func moveWithNoItems() {
-        let selection = QuickPanelSelection()
-        selection.moveSelection(by: 1, itemCount: 0)
-        #expect(selection.selectedIndex == nil)
+        selection.moveSelection(by: 1, in: [])
+        #expect(selection.selectedID == nil)
     }
 
-    @Test("Keyboard after hover continues from hovered position")
-    func keyboardAfterHover() {
-        let selection = QuickPanelSelection()
-        selection.hoverItem(at: 2)
-        selection.moveSelection(by: 1, itemCount: 5)
-        #expect(selection.selectedIndex == 3)
+    @Test("Selection follows the item when a new one is added above it")
+    func selectionFollowsItem() {
+        selection.hoverItem(ids[1])
+        let idsAfterCopy = [UUID()] + ids
+
+        selection.moveSelection(by: 1, in: idsAfterCopy)
+        #expect(selection.selectedID == ids[2])
+    }
+
+    @Test("Move starts from the top when the selected item is filtered out")
+    func moveAfterSelectedItemFilteredOut() {
+        selection.hoverItem(ids[4])
+        selection.moveSelection(by: 1, in: [ids[0], ids[1]])
+        #expect(selection.selectedID == ids[0])
+    }
+
+    @Test("Opening the panel selects the first item")
+    func selectFirst() {
+        selection.hoverItem(ids[3])
+        selection.selectFirst(in: ids)
+        #expect(selection.selectedID == ids[0])
+    }
+
+    @Test("Search selects the first result only when the selected item is hidden")
+    func selectFirstIfHidden() {
+        selection.hoverItem(ids[3])
+
+        selection.selectFirstIfHidden(in: [ids[1], ids[3]])
+        #expect(selection.selectedID == ids[3])
+
+        selection.selectFirstIfHidden(in: [ids[1], ids[2]])
+        #expect(selection.selectedID == ids[1])
+    }
+
+    @Test("Hover is ignored after a keyboard move until the mouse moves")
+    func hoverIgnoredWhileMouseIsStill() {
+        let still = CGPoint(x: 10, y: 10)
+        selection.moveSelection(by: 1, in: ids, mouseLocation: still)
+
+        selection.hoverItem(ids[3], mouseLocation: still)
+        #expect(selection.selectedID == ids[0])
+
+        selection.hoverItem(ids[3], mouseLocation: CGPoint(x: 11, y: 10))
+        #expect(selection.selectedID == ids[3])
     }
 }
 
 @Suite("QuickPanelSelection Deletion Tests")
+@MainActor
 struct QuickPanelSelectionDeletionTests {
+    let selection = QuickPanelSelection()
+    let ids = (0..<5).map { _ in UUID() }
+
     @Test("Deleting a middle item selects the item above")
     func deleteMiddle() {
-        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 2, itemCount: 5) == 1)
+        selection.selectAfterDeleting(ids[2], from: ids)
+        #expect(selection.selectedID == ids[1])
     }
 
     @Test("Deleting the first item selects the new first item")
     func deleteFirst() {
-        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 3) == 0)
+        selection.selectAfterDeleting(ids[0], from: ids)
+        #expect(selection.selectedID == ids[1])
     }
 
     @Test("Deleting the last item selects the new last item")
     func deleteLast() {
-        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 4, itemCount: 5) == 3)
+        selection.selectAfterDeleting(ids[4], from: ids)
+        #expect(selection.selectedID == ids[3])
     }
 
     @Test("Deleting the only item clears selection")
     func deleteOnlyItem() {
-        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 1) == nil)
-        #expect(QuickPanelSelection.indexAfterDeletingItem(at: 0, itemCount: 0) == nil)
+        selection.hoverItem(ids[0])
+        selection.selectAfterDeleting(ids[0], from: [ids[0]])
+        #expect(selection.selectedID == nil)
     }
 }

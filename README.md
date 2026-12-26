@@ -44,7 +44,7 @@ Most clipboard managers for macOS are either paid, closed-source, or text-only. 
 ### Quick Panel
 Left-click the menu bar icon or press `Ctrl+Space` to open the quick panel:
 - Search bar with smart filters (All / Text / Images / Pinned)
-- Keyboard navigation: `Up/Down` to navigate, `Enter` to paste, `Backspace` to delete
+- Keyboard navigation: `Up/Down` to navigate, `Enter` to paste, `Backspace` to delete, `Esc` to close
 - Shortcut keys: `⌘1`–`⌘4` for filters, `⌘P` to pin/unpin the selected item
 - Right-click any item for additional actions (Paste, Pin, Delete)
 - Footer with shortcut hints and a settings button
@@ -143,6 +143,7 @@ KopiApp (SwiftUI App)
 | Delete selected item | `Backspace` |
 | Filter (All/Text/Images/Pinned) | `⌘1`–`⌘4` |
 | Pin/unpin selected item | `⌘P` or right-click |
+| Close quick panel | `Esc` |
 | Pin/Delete/Paste | Right-click an item for context menu |
 | Open history | Right-click menu bar icon > "Open History" |
 | Open settings | Right-click menu bar icon > "Settings..." |
@@ -156,13 +157,13 @@ KopiApp (SwiftUI App)
 xcodebuild -project Kopi/Kopi.xcodeproj -scheme Kopi -destination 'platform=macOS' -only-testing KopiTests test
 ```
 
-The test suite uses the Swift Testing framework and currently covers 72 tests across 13 suites:
+The test suite uses the Swift Testing framework and currently covers 77 tests across 13 suites:
 - **ClipboardStore** — CRUD, search, filtering, purge, text/image deduplication, 500-item cap (16 tests)
-- **QuickPanelSelection** — Selection movement, hover, and delete-index logic for the quick panel (13 tests)
+- **QuickPanelSelection** — Selection movement, hover, scrolling, and deletion logic for the quick panel (17 tests)
 - **ImageStorageService** — Blob vs filesystem routing, SHA-256 hashing, file cleanup (7 tests)
 - **SettingsScenePresenter** — Native Settings scene routing and fallbacks (6 tests)
 - **ClipboardMonitor** — Clipboard capture, self-write skipping, concealed content, image deduplication (7 tests)
-- **ClipboardItemSearch** — Shared text and image search/filter behavior for the quick panel and history views (5 tests)
+- **ClipboardItemSearch** — Shared text and image search/filter behavior for the quick panel and history views (6 tests)
 - **ClipboardHistoryGrouper** — Date grouping and sorting for the history window (5 tests)
 - **PasteService** — Pasteboard writes, self-write marking, paste simulation, image file fallback (4 tests)
 - **PasteboardChangeTracker** — Exact self-write tracking so external clipboard changes are not skipped after paste (3 tests)

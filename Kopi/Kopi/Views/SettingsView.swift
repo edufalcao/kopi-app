@@ -77,6 +77,9 @@ struct SettingsView: View {
                 LabeledContent("Pin / Unpin Selected Item") {
                     Text("⌘P")
                 }
+                LabeledContent("Close Quick Panel") {
+                    Text("⎋")
+                }
             }
         }
         .formStyle(.grouped)
