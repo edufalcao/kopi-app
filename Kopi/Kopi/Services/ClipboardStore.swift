@@ -24,9 +24,7 @@ final class ClipboardStore: ClipboardStoring {
 
     func saveText(_ text: String) throws {
         if let existing = try findTextItem(matching: text) {
-            existing.createdAt = Date()
-            existing.lastUsedAt = Date()
-            try modelContext.save()
+            try markCopiedAgain(existing)
             return
         }
 
@@ -46,6 +44,7 @@ final class ClipboardStore: ClipboardStoring {
         )
         modelContext.insert(item)
         try modelContext.save()
+        try trimToMaxItems()
     }
 
     private func findTextItem(matching text: String) throws -> ClipboardItem? {
@@ -113,6 +112,13 @@ final class ClipboardStore: ClipboardStoring {
     }
 
     func updateLastUsed(_ item: ClipboardItem) throws {
+        item.lastUsedAt = Date()
+        try modelContext.save()
+    }
+
+    /// Moves an item to the top of the history and restarts its purge countdown.
+    func markCopiedAgain(_ item: ClipboardItem) throws {
+        item.createdAt = Date()
         item.lastUsedAt = Date()
         try modelContext.save()
     }

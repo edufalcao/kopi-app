@@ -175,6 +175,33 @@ struct ClipboardStoreTests {
         #expect(items.contains { $0.textContent == "Pinned" })
     }
 
+    @Test("Save image trims to max items")
+    func saveImageTrimsToMaxItems() throws {
+        let smallStore = ClipboardStore(modelContext: container.mainContext, maxItems: 2)
+
+        for hash in ["h1", "h2", "h3"] {
+            try smallStore.saveImage(data: Data([1]), size: 1, hash: hash)
+        }
+
+        let hashes = try smallStore.fetchAll().compactMap(\.contentHash)
+        #expect(hashes == ["h3", "h2"])
+    }
+
+    @Test("Copying an old image again moves it to the top and protects it from purge")
+    func markCopiedAgainBumpsItem() throws {
+        try store.saveImage(data: Data([1]), size: 1, hash: "old")
+        let item = try store.fetchAll()[0]
+        item.createdAt = Calendar.current.date(byAdding: .day, value: -31, to: Date())!
+        try store.saveText("Newer")
+
+        try store.markCopiedAgain(item)
+
+        let items = try store.fetchAll()
+        #expect(items[0].contentHash == "old")
+        let purged = try store.purgeOldItems(olderThanDays: 30)
+        #expect(purged.isEmpty)
+    }
+
     @Test("Delete specific item")
     func deleteItem() throws {
         try store.saveText("To delete")

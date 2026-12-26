@@ -23,7 +23,7 @@ final class FakeClipboardStore: ClipboardStoring {
         knownHashes.contains(hash) ? ClipboardItem(contentType: .image, contentHash: hash) : nil
     }
 
-    func updateLastUsed(_ item: ClipboardItem) throws {
+    func markCopiedAgain(_ item: ClipboardItem) throws {
         lastUpdatedItem = item
     }
 }
@@ -107,6 +107,22 @@ struct ClipboardMonitorTests {
 
         #expect(store.savedImages.count == 1)
         #expect(store.lastUpdatedItem != nil)
+    }
+
+    @Test("Ignores concealed and transient content", arguments: [
+        "org.nspasteboard.ConcealedType",
+        "org.nspasteboard.TransientType",
+    ])
+    func ignoresMarkedContent(marker: String) {
+        let monitor = makeMonitor()
+        let markerType = NSPasteboard.PasteboardType(marker)
+        pasteboard.declareTypes([.string, markerType], owner: nil)
+        pasteboard.setString("secret", forType: .string)
+        pasteboard.setString("", forType: markerType)
+
+        monitor.checkForChanges()
+
+        #expect(store.savedTexts.isEmpty)
     }
 
     @Test("Prefers image when pasteboard contains both image and text")
