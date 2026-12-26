@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
 ### Added
 - `Esc` closes the quick panel
 - The first item is selected when the quick panel opens, or when a search or filter hides the selected item
