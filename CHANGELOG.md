@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-26
+
 ### Security
 - Content marked as concealed or transient, such as passwords copied from a password manager, is no longer saved to history
 
