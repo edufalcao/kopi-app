@@ -130,7 +130,7 @@ KopiApp (SwiftUI App)
 - **Text items**: Stored in SwiftData as strings
 - **Small images** (< 128KB): Stored as blobs in SwiftData
 - **Large images** (>= 128KB): Saved to `~/Library/Application Support/Kopi/Images/` with a reference in SwiftData
-- **Auto-purge**: Non-pinned items older than the configured threshold are deleted on app launch
+- **Auto-purge**: Non-pinned items older than the configured threshold are deleted on app launch and then every hour
 - **History cap**: History is limited to 500 items; the oldest unpinned entries are deleted first
 
 ## Usage
@@ -156,12 +156,12 @@ KopiApp (SwiftUI App)
 xcodebuild -project Kopi/Kopi.xcodeproj -scheme Kopi -destination 'platform=macOS' -only-testing KopiTests test
 ```
 
-The test suite uses the Swift Testing framework and currently covers 68 tests across 13 suites:
-- **ClipboardStore** — CRUD, search, filtering, purge, text/image deduplication, 500-item cap (14 tests)
+The test suite uses the Swift Testing framework and currently covers 72 tests across 13 suites:
+- **ClipboardStore** — CRUD, search, filtering, purge, text/image deduplication, 500-item cap (16 tests)
 - **QuickPanelSelection** — Selection movement, hover, and delete-index logic for the quick panel (13 tests)
-- **ImageStorageService** — Blob vs filesystem routing, SHA-256 hashing, file cleanup (6 tests)
+- **ImageStorageService** — Blob vs filesystem routing, SHA-256 hashing, file cleanup (7 tests)
 - **SettingsScenePresenter** — Native Settings scene routing and fallbacks (6 tests)
-- **ClipboardMonitor** — Clipboard capture, self-write skipping, image deduplication (6 tests)
+- **ClipboardMonitor** — Clipboard capture, self-write skipping, concealed content, image deduplication (7 tests)
 - **ClipboardItemSearch** — Shared text and image search/filter behavior for the quick panel and history views (5 tests)
 - **ClipboardHistoryGrouper** — Date grouping and sorting for the history window (5 tests)
 - **PasteService** — Pasteboard writes, self-write marking, paste simulation, image file fallback (4 tests)

@@ -6,11 +6,18 @@ protocol ClipboardStoring: AnyObject {
     func saveText(_ text: String) throws
     func saveImage(data: Data?, path: String?, size: Int, hash: String) throws
     func findByHash(_ hash: String) throws -> ClipboardItem?
-    func updateLastUsed(_ item: ClipboardItem) throws
+    func markCopiedAgain(_ item: ClipboardItem) throws
 }
 
 @MainActor
 final class ClipboardMonitor {
+    /// Markers that password managers and similar apps set on content
+    /// that history tools must not record (see nspasteboard.org).
+    private static let ignoredTypes: [NSPasteboard.PasteboardType] = [
+        .init("org.nspasteboard.ConcealedType"),
+        .init("org.nspasteboard.TransientType"),
+    ]
+
     private var timer: Timer?
     private var lastChangeCount: Int
     private let store: any ClipboardStoring
@@ -70,6 +77,9 @@ final class ClipboardMonitor {
     }
 
     private func processClipboardContent(_ pasteboard: NSPasteboard) throws {
+        let types = pasteboard.types ?? []
+        guard !types.contains(where: { Self.ignoredTypes.contains($0) }) else { return }
+
         // Check for image first (some apps put both image and text)
         if let imageData = extractImageData(from: pasteboard) {
             try saveImage(imageData)
@@ -96,7 +106,7 @@ final class ClipboardMonitor {
         // Deduplication: check if this image already exists
         let hash = ImageStorageService.sha256Hash(of: imageData)
         if let existing = try store.findByHash(hash) {
-            try store.updateLastUsed(existing)
+            try store.markCopiedAgain(existing)
             return
         }
 

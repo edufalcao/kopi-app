@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Security
+- Content marked as concealed or transient, such as passwords copied from a password manager, is no longer saved to history
+
+### Fixed
+- Copying an image that is already in history now moves it to the top and restarts its auto-purge countdown
+- The 500-item history cap now also applies when an image is copied
+- Auto-purge now runs every hour while the app is open, not only on launch
+- Stored images are no longer lost if the home folder path changes
+
 ## [1.2.1] - 2026-08-22
 
 ### Fixed

@@ -42,12 +42,12 @@ final class ImageStorageService {
     }
 
     func retrieve(path: String) throws -> Data {
-        try Data(contentsOf: URL(fileURLWithPath: path))
+        try Data(contentsOf: fileURL(for: path))
     }
 
     func deleteFile(at path: String) throws {
-        let url = URL(fileURLWithPath: path)
-        if FileManager.default.fileExists(atPath: path) {
+        let url = fileURL(for: path)
+        if FileManager.default.fileExists(atPath: url.path) {
             try FileManager.default.removeItem(at: url)
         }
     }
@@ -57,16 +57,23 @@ final class ImageStorageService {
             return
         }
 
+        let validNames = Set(validPaths.map { fileURL(for: $0).lastPathComponent })
         let contents = try FileManager.default.contentsOfDirectory(
             at: imagesDirectory,
             includingPropertiesForKeys: nil
         )
 
         for fileURL in contents {
-            if !validPaths.contains(fileURL.path) {
+            if !validNames.contains(fileURL.lastPathComponent) {
                 try FileManager.default.removeItem(at: fileURL)
             }
         }
+    }
+
+    /// Stored paths are absolute and go stale if the home folder moves,
+    /// so only the filename is trusted.
+    private func fileURL(for path: String) -> URL {
+        imagesDirectory.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
     }
 
     static func sha256Hash(of data: Data) -> String {

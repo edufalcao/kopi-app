@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var store: ClipboardStore?
     private var pasteService: PasteService?
     private var historyWindow: NSWindow?
+    private var purgeTimer: Timer?
     private let settingsScenePresenter = SettingsScenePresenter()
     private var initialActivationWindowHider = InitialActivationWindowHider()
 
@@ -26,13 +27,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = ClipboardStore(modelContext: context, imageStorage: imageStorage)
         self.store = store
 
-        // Purge old items and orphaned image files on launch (read user's preference)
-        let purgeDays = UserDefaults.standard.integer(forKey: "purgeDays")
-        do {
-            _ = try store.purgeOldItems(olderThanDays: purgeDays > 0 ? purgeDays : 30)
-            store.cleanupOrphanedFiles()
-        } catch {
-            Log.app.error("Launch purge failed: \(error.localizedDescription)")
+        // Purge old items on launch and then hourly, since the app can stay open for weeks
+        purgeOldItems()
+        store.cleanupOrphanedFiles()
+        purgeTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.purgeOldItems()
+            }
         }
 
         // Clipboard monitor
@@ -83,6 +84,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         clipboardMonitor?.stop()
+        purgeTimer?.invalidate()
+    }
+
+    private func purgeOldItems() {
+        let purgeDays = UserDefaults.standard.integer(forKey: "purgeDays")
+        do {
+            _ = try store?.purgeOldItems(olderThanDays: purgeDays > 0 ? purgeDays : 30)
+        } catch {
+            Log.app.error("Purge failed: \(error.localizedDescription)")
+        }
     }
 
     private func showHistoryWindow() {

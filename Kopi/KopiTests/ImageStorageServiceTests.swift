@@ -54,6 +54,23 @@ struct ImageStorageServiceTests {
         #expect(!FileManager.default.fileExists(atPath: path))
     }
 
+    @Test("Paths saved under a previous home folder still resolve")
+    func stalePathsResolveByFilename() throws {
+        let image = Data(repeating: 0xEF, count: 200_000)
+        let path = try service.store(imageData: image).path!
+        let orphan = try service.store(imageData: image).path!
+        let stalePath = "/Users/previous/Images/" + URL(fileURLWithPath: path).lastPathComponent
+
+        try service.deleteOrphanedFiles(validPaths: [stalePath])
+
+        let retrieved = try service.retrieve(path: stalePath)
+        #expect(retrieved == image)
+        #expect(!FileManager.default.fileExists(atPath: orphan))
+
+        try service.deleteFile(at: stalePath)
+        #expect(!FileManager.default.fileExists(atPath: path))
+    }
+
     @Test("SHA-256 hash computation is consistent")
     func hashConsistency() {
         let data = Data("test image data".utf8)
