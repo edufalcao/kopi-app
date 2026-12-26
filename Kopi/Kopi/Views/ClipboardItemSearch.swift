@@ -18,8 +18,13 @@ enum ClipboardItemSearch {
 
         guard !normalizedQuery.isEmpty else { return true }
 
-        return searchableTerms(for: item).contains {
-            $0.localizedCaseInsensitiveContains(normalizedQuery)
+        switch item.contentType {
+        case .text:
+            return item.textContent?.localizedCaseInsensitiveContains(normalizedQuery) ?? false
+        case .image:
+            // "image" must be typed in full, so partial words do not match every image.
+            return normalizedQuery.lowercased() == ContentType.image.rawValue
+                || imageFileName(for: item)?.localizedCaseInsensitiveContains(normalizedQuery) ?? false
         }
     }
 
@@ -39,32 +44,7 @@ enum ClipboardItemSearch {
         }
     }
 
-    private static func searchableTerms(for item: ClipboardItem) -> [String] {
-        var terms: [String] = []
-
-        switch item.contentType {
-        case .text:
-            if let textContent = item.textContent {
-                terms.append(textContent)
-            }
-            terms.append(ContentType.text.rawValue)
-        case .image:
-            terms.append(imageDisplayName(for: item))
-            terms.append(ContentType.image.rawValue)
-        }
-
-        if item.isPinned {
-            terms.append("pinned")
-        }
-
-        return terms
-    }
-
-    private static func imageDisplayName(for item: ClipboardItem) -> String {
-        if let path = item.imagePath {
-            return URL(fileURLWithPath: path).lastPathComponent
-        }
-
-        return "Image"
+    private static func imageFileName(for item: ClipboardItem) -> String? {
+        item.imagePath.map { URL(fileURLWithPath: $0).lastPathComponent }
     }
 }

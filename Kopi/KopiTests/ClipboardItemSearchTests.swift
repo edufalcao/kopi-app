@@ -13,6 +13,17 @@ struct ClipboardItemSearchTests {
         #expect(!ClipboardItemSearch.matches(item, query: "swift"))
     }
 
+    @Test("Type names and pinned state do not match as text")
+    func hiddenWordsDoNotMatch() {
+        let text = ClipboardItem(contentType: .text, textContent: "Hello", isPinned: true)
+        let image = ClipboardItem(contentType: .image, imageData: Data([0x01]), isPinned: true)
+
+        for query in ["te", "text", "pin", "ima"] {
+            #expect(!ClipboardItemSearch.matches(text, query: query))
+            #expect(!ClipboardItemSearch.matches(image, query: query))
+        }
+    }
+
     @Test("Image items match generic image query")
     func imageMatchesGenericTypeQuery() {
         let item = ClipboardItem(contentType: .image, imageData: Data([0x01]))

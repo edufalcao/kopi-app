@@ -1,27 +1,64 @@
-import Foundation
+import AppKit
+import Observation
 
 @Observable
 final class QuickPanelSelection {
-    var selectedIndex: Int?
+    var selectedID: UUID?
 
-    func moveSelection(by offset: Int, itemCount: Int) {
-        guard itemCount > 0 else { return }
+    /// The item to scroll to. Set by keyboard actions only: scrolling on hover
+    /// would move the rows under the mouse.
+    private(set) var scrollTargetID: UUID?
 
-        if let current = selectedIndex {
-            selectedIndex = max(0, min(itemCount - 1, current + offset))
+    @ObservationIgnored private var mouseLocationAtLastScroll: CGPoint?
+
+    func selectFirst(in ids: [UUID], mouseLocation: CGPoint = NSEvent.mouseLocation) {
+        selectAndScroll(to: ids.first, mouseLocation: mouseLocation)
+    }
+
+    /// Selects the first item when a search or filter hides the selected one.
+    func selectFirstIfHidden(in ids: [UUID], mouseLocation: CGPoint = NSEvent.mouseLocation) {
+        guard !ids.contains(where: { $0 == selectedID }) else { return }
+        selectFirst(in: ids, mouseLocation: mouseLocation)
+    }
+
+    func moveSelection(
+        by offset: Int,
+        in ids: [UUID],
+        mouseLocation: CGPoint = NSEvent.mouseLocation
+    ) {
+        guard !ids.isEmpty else { return }
+
+        let newIndex: Int
+        if let current = ids.firstIndex(where: { $0 == selectedID }) {
+            newIndex = max(0, min(ids.count - 1, current + offset))
         } else {
-            selectedIndex = offset > 0 ? 0 : itemCount - 1
+            newIndex = offset > 0 ? 0 : ids.count - 1
         }
+        selectAndScroll(to: ids[newIndex], mouseLocation: mouseLocation)
     }
 
-    func hoverItem(at index: Int) {
-        selectedIndex = index
+    func hoverItem(_ id: UUID, mouseLocation: CGPoint = NSEvent.mouseLocation) {
+        // Rows scrolling under a still mouse also report a hover.
+        guard mouseLocation != mouseLocationAtLastScroll else { return }
+        selectedID = id
+        scrollTargetID = nil
     }
 
-    /// Returns the index to select after deleting the item at `index`,
-    /// preferring the item above it.
-    static func indexAfterDeletingItem(at index: Int, itemCount: Int) -> Int? {
-        guard itemCount > 1 else { return nil }
-        return max(0, index - 1)
+    /// Selects the item above the deleted one. `ids` is the list before the deletion.
+    func selectAfterDeleting(
+        _ id: UUID,
+        from ids: [UUID],
+        mouseLocation: CGPoint = NSEvent.mouseLocation
+    ) {
+        guard let index = ids.firstIndex(of: id) else { return }
+        let remaining = ids.filter { $0 != id }
+        let newID = remaining.isEmpty ? nil : remaining[max(0, index - 1)]
+        selectAndScroll(to: newID, mouseLocation: mouseLocation)
+    }
+
+    private func selectAndScroll(to id: UUID?, mouseLocation: CGPoint) {
+        selectedID = id
+        scrollTargetID = id
+        mouseLocationAtLastScroll = mouseLocation
     }
 }
